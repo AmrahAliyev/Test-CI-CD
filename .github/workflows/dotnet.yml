@@ -1,28 +1,34 @@
-name: .NET CI Pipeline
+name: .NET CI CD Docker
 
 on:
   push:
-    branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
+    branches: [ "main" ] # Main qoluna kod push olunanda işə düş
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
-
     steps:
-    - uses: actions/checkout@v4 # Kodu çəkir
-
-    - name: .NET SDK-nı quraşdır
-      uses: actions/setup-dotnet@v4
-      with:
-        dotnet-version: '8.0' # Sənin istifadə etdiyin versiya (məs: 6.0, 7.0 və ya 8.0)
-
-    - name: Paketləri bərpa et (Restore)
-      run: dotnet restore
-
-    - name: Proyekti Build et
-      run: dotnet build --no-restore
-
+    - uses: actions/checkout@v4
+    
     - name: Testləri işə sal
-      run: dotnet test --no-build --verbosity normal
+      run: dotnet test HelloWorld.sln # Əvvəlcə testlər keçməlidir
+
+  build-and-push:
+    needs: test # Əgər test keçməsə, build mərhələsinə keçmə!
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Docker Hub-a giriş
+      uses: docker/login-action@v3
+      with:
+        username: ${{ secrets.DOCKERHUB_USERNAME }}
+        password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+    - name: Image-i build et və göndər
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        file: ./Dockerfile # Sənin faylının adı kiçik hərflə olduğu üçün belə yazırıq
+        push: true
+        tags: ${{ secrets.DOCKERHUB_USERNAME }}/helloworld-app:latest
